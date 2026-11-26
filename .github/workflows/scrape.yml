@@ -1,0 +1,44 @@
+﻿name: Scrape Seoul Rentals
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      dongs:
+        description: 'JSON array of dong names'
+        required: false
+        default: '[]'
+      maxDeposit:
+        description: 'Max deposit (만원)'
+        required: false
+        default: '2000'
+      maxRent:
+        description: 'Max monthly rent (만원)'
+        required: false
+        default: '85'
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies & Chromium
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run Playwright scraper & sync to Cloudflare
+        env:
+          SCRAPE_DONGS: ${{ github.event.inputs.dongs || '[]' }}
+          MAX_DEPOSIT: ${{ github.event.inputs.maxDeposit || '2000' }}
+          MAX_RENT: ${{ github.event.inputs.maxRent || '85' }}
+          CLOUDFLARE_URL: ${{ secrets.CLOUDFLARE_URL }}
+          SYNC_SECRET: ${{ secrets.SYNC_SECRET }}
+        run: node server/scrape-cli.js
