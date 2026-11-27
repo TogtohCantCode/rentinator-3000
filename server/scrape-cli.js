@@ -140,7 +140,16 @@ async function scrapeDongInContext(context, dong, maxDeposit, maxRent) {
         deposit,
         monthlyRent: rent,
         maintenanceFee: Math.round(Number(item.manage_cost || 0) / 10000) || 7,
-        areaSqm: Number(item.전용면적_m2 || item.size_m2 || 21),
+        areaSqm: Math.round(
+          (Number(
+            item.전용면적_m2 ??
+              item.전용면적?.m2 ??
+              (typeof item.전용면적 === 'number' ? item.전용면적 : 0) ??
+              item.size_m2 ??
+              item.area_m2 ??
+              item.size
+          ) || 21) * 10
+        ) / 10,
         floorType: isBasement ? 'semi-basement' : isRooftop ? 'rooftop' : 'standard',
         floorLabel: floorStr,
         fullOption: true,
@@ -204,7 +213,17 @@ async function scrapeDongInContext(context, dong, maxDeposit, maxRent) {
         deposit,
         monthlyRent: rent,
         maintenanceFee: 7,
-        areaSqm: Number(desc.match(/([\d.]+)㎡/)?.[1] || 21),
+        areaSqm: Math.round(
+          (Number(
+            r.roomSize ||
+              r.exclusiveArea ||
+              r.area ||
+              desc.match(/([\d.]+)\s*(?:㎡|m²|m2)/i)?.[1] ||
+              (desc.match(/([\d.]+)\s*평/)?.[1]
+                ? Number(desc.match(/([\d.]+)\s*평/)[1]) * 3.3058
+                : 0)
+          ) || 21) * 10
+        ) / 10,
         floorType: isBasement ? 'semi-basement' : isRooftop ? 'rooftop' : 'standard',
         floorLabel: desc.split(',')[0]?.trim() || '2F',
         fullOption: true,
@@ -288,7 +307,6 @@ async function scrapeDongInContext(context, dong, maxDeposit, maxRent) {
 
   return results;
 }
-
 
 async function main() {
   const rawDongs = process.env.SCRAPE_DONGS ? JSON.parse(process.env.SCRAPE_DONGS) : [];
